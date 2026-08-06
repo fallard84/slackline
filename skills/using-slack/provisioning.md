@@ -59,6 +59,8 @@ slackline channels --all
 
 The bot is now provisioned and ready. To actually post in a channel, the bot needs to be invited (`/invite @bot-name` from any channel member). Driving that through the browser is similar.
 
+DMing a user by ID (`slackline send --channel U...`) works out of the box for bots provisioned this way — the manifest already grants `im:write` and enables a non-read-only Messages Tab (`features.app_home`), which is what lets the user actually type a reply back. No extra browser step needed. This only applies to *newly* provisioned bots: `slackline provision` creates a new app, it doesn't patch an existing one, so a bot provisioned before this feature was added still needs the manual App Home fix documented in the main README's "DMing a user by ID" section.
+
 ## Critical browser-automation gotchas
 
 1. **Use real CDP clicks, not JS-driven `element.click()`.** Slack's React handlers don't fire on synthetic JS click events for the Copy buttons. With `use_browser`, the `click` action does the right thing; the `eval` action with `el.click()` does not.

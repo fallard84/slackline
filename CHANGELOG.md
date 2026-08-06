@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Added
 - `--channel` now accepts a bare user ID (`U...`/`W...`) on `send`, `ask`, and `read`, opening (or resuming) a DM with that user via `conversations.open` before posting. Requires the `im:write` OAuth scope.
+- `slackline provision` now requests the `im:write` scope and sets `features.app_home.messages_tab_enabled` (not read-only) on generated manifests, so a freshly provisioned bot can both send and receive DMs without any manual Slack admin UI step. Bots provisioned before this change still need the manual fix — see the README's "DMing a user by ID" section.
 
 ## [0.5.0] - 2026-06-18
 

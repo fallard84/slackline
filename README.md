@@ -384,15 +384,23 @@ Running `slackline create` now exits with a usage error pointing to the new comm
 
 ### Manifest scope changes
 
-Existing bots provisioned before this release may need to be reinstalled (via their OAuth authorize URL) to pick up three new bot token scopes:
+Existing bots provisioned before this release may need to be reinstalled (via their OAuth authorize URL) to pick up new bot token scopes:
 
 - `reactions:write` — required by `slackline react add/remove`
 - `files:read` — required by `slackline download` and receiving file metadata in listen events
 - `files:write` — required by `slackline send --attach`
+- `im:write` — required to DM a user by ID (`--channel U...`/`W...`); see below
 
 Check current scopes at `https://api.slack.com/apps/<APP_ID>/oauth`. If the scopes are missing, re-run `slackline provision <name>` to get a fresh OAuth authorize URL, then reinstall.
 
 The `users` command and the mention/name resolution in `send` and `read` use `users:read`, which has been in the manifest since the first release — no reinstall is required for those features.
+
+### DMing a user by ID: scope alone isn't enough
+
+`slackline provision` now also sets `features.app_home.messages_tab_enabled: true` (not read-only) on the generated manifest. Without it, Slack blocks the DM composer client-side with **"Sending messages to this app has been turned off"** — a per-app Home Tab setting, unrelated to any OAuth scope, and it silently no-ops if you only grant `im:write`.
+
+- **Bots provisioned with this release or later:** nothing to do — new apps get this automatically.
+- **Bots provisioned before this release:** `slackline provision` only creates new apps (`apps.manifest.create`); it can't retroactively patch an existing one. Reinstall for `im:write` as above, then separately go to `https://api.slack.com/apps/<APP_ID>/app-home` → **Show Tabs** → **Messages Tab** → check **"Allow users to send Slash commands and messages from the messages tab"**. If the Slack client still shows the block message afterward, fully restart it — the banner can be stale from before the setting changed.
 
 ## Development
 
