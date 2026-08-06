@@ -27,11 +27,16 @@ func NewResolver(api SlackAPI) *Resolver {
 // Resolve takes a channel reference and returns the canonical channel ID.
 // Accepted formats:
 //   - Raw ID: C..., G..., D... (returned as-is)
+//   - User ID: U..., W... (opens/resumes a DM with that user, requires im:write)
 //   - Slack URL: https://*.slack.com/archives/C... or https://app.slack.com/client/T.../C...
 //   - Channel name: #name (looked up via API, cached)
 func (r *Resolver) Resolve(ref string) (string, error) {
 	if isChannelID(ref) {
 		return ref, nil
+	}
+
+	if isUserID(ref) {
+		return r.openDM(ref)
 	}
 
 	if strings.Contains(ref, "://") {
@@ -42,6 +47,19 @@ func (r *Resolver) Resolve(ref string) (string, error) {
 	return r.resolveName(name)
 }
 
+// openDM opens (or resumes) a direct-message channel with the given user ID
+// and returns the DM's channel ID. Requires the im:write OAuth scope; a
+// missing scope surfaces as the underlying Slack API error (e.g. missing_scope).
+func (r *Resolver) openDM(userID string) (string, error) {
+	channel, _, _, err := r.api.OpenConversation(&goslack.OpenConversationParameters{
+		Users: []string{userID},
+	})
+	if err != nil {
+		return "", fmt.Errorf("opening DM with %s: %w", userID, err)
+	}
+	return channel.ID, nil
+}
+
 // isChannelID returns true if s looks like a Slack channel/group/DM ID
 // (starts with C, G, or D followed by uppercase alphanumeric characters).
 func isChannelID(s string) bool {
@@ -50,6 +68,25 @@ func isChannelID(s string) bool {
 	}
 	prefix := s[0]
 	if prefix != 'C' && prefix != 'G' && prefix != 'D' {
+		return false
+	}
+	for _, c := range s[1:] {
+		if (c < 'A' || c > 'Z') && (c < '0' || c > '9') {
+			return false
+		}
+	}
+	return true
+}
+
+// isUserID returns true if s looks like a Slack user/member ID (starts with
+// U for regular members or W for Enterprise Grid members, matching the
+// pattern already used for <@ID> mention parsing in slack/users.go).
+func isUserID(s string) bool {
+	if len(s) < 2 {
+		return false
+	}
+	prefix := s[0]
+	if prefix != 'U' && prefix != 'W' {
 		return false
 	}
 	for _, c := range s[1:] {

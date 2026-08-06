@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `--channel` now accepts a bare user ID (`U...`/`W...`) on `send`, `ask`, and `read`, opening (or resuming) a DM with that user via `conversations.open` before posting. Requires the `im:write` OAuth scope.
+
 ## [0.5.0] - 2026-06-18
 
 ### Added

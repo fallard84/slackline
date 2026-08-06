@@ -66,7 +66,7 @@ slackline send --channel <channel> [--message <text>] [--thread <ts>] [--attach 
 echo "text" | slackline send --channel <channel>
 ```
 
-`--channel` accepts name (`#ops`), ID (`C...`), or Slack URL. `--message` or piped stdin. Trailing newline stripped from stdin. `--attach` may be repeated; message text is optional when at least one file is attached. Combined attachment size is capped at 100 MB; override with `SLACKLINE_MAX_UPLOAD_BYTES`.
+`--channel` accepts name (`#ops`), ID (`C...`), Slack URL, or a user ID (`U...`/`W...`) to open (or resume) a DM with that user — requires the `im:write` OAuth scope. `--message` or piped stdin. Trailing newline stripped from stdin. `--attach` may be repeated; message text is optional when at least one file is attached. Combined attachment size is capped at 100 MB; override with `SLACKLINE_MAX_UPLOAD_BYTES`.
 
 **Mentions:** `@handle` tokens are linkified to real Slack mentions (`<@U...>`) so the person is actually notified. Matching is by username first (unique), then display/real name. A token that matches no unique user is left as literal text and a `warning:` line is written to stderr (the message still sends). Email addresses (`name@example.com`) are never treated as mentions. Pass `--no-link-names` to post `@handle` as literal text. Use `slackline users --match <name>` to find a user's ID.
 
