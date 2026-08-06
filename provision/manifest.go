@@ -19,6 +19,7 @@ const (
 	ScopeAppMentionsRead = "app_mentions:read"
 	ScopeIMHistory       = "im:history"
 	ScopeIMRead          = "im:read"
+	ScopeIMWrite         = "im:write"
 	ScopeReactionsRead   = "reactions:read"
 	ScopeReactionsWrite  = "reactions:write"
 	ScopeUsersRead       = "users:read"
@@ -37,12 +38,23 @@ type Manifest struct {
 // Features holds app feature configuration including the bot user identity.
 type Features struct {
 	BotUser BotUser `json:"bot_user"`
+	AppHome AppHome `json:"app_home"`
 }
 
 // BotUser defines the bot's display name in Slack.
 type BotUser struct {
 	DisplayName  string `json:"display_name"`
 	AlwaysOnline bool   `json:"always_online"`
+}
+
+// AppHome configures the app's Home tab surface in Slack. MessagesTabEnabled
+// with MessagesTabReadOnlyEnabled false is what lets a user actually type a
+// reply to the bot in a DM — without it, Slack blocks the message composer
+// with "Sending messages to this app has been turned off", regardless of any
+// OAuth scope the bot holds.
+type AppHome struct {
+	MessagesTabEnabled         bool `json:"messages_tab_enabled"`
+	MessagesTabReadOnlyEnabled bool `json:"messages_tab_read_only_enabled"`
 }
 
 // DisplayInfo holds the app's display name and description.
@@ -91,6 +103,10 @@ func GenerateManifest(appName, description string, alwaysOnline bool) *Manifest 
 				DisplayName:  appName,
 				AlwaysOnline: alwaysOnline,
 			},
+			AppHome: AppHome{
+				MessagesTabEnabled:         true,
+				MessagesTabReadOnlyEnabled: false,
+			},
 		},
 		Settings: Settings{
 			SocketModeEnabled: true,
@@ -116,6 +132,7 @@ func GenerateManifest(appName, description string, alwaysOnline bool) *Manifest 
 					ScopeAppMentionsRead,
 					ScopeIMHistory,
 					ScopeIMRead,
+					ScopeIMWrite,
 					ScopeReactionsRead,
 					ScopeReactionsWrite,
 					ScopeUsersRead,

@@ -17,6 +17,10 @@ type SlackAPI interface {
 	GetConversations(params *goslack.GetConversationsParameters) ([]goslack.Channel, string, error)
 	GetPermalink(params *goslack.PermalinkParameters) (string, error)
 
+	// OpenConversation opens (or resumes) a direct message with one or more
+	// users, returning the DM channel. Requires the im:write OAuth scope.
+	OpenConversation(params *goslack.OpenConversationParameters) (*goslack.Channel, bool, bool, error)
+
 	// Users (Issue #1: mention linkification + user directory).
 	GetUsers(options ...goslack.GetUsersOption) ([]goslack.User, error)
 

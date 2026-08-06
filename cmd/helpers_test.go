@@ -100,6 +100,9 @@ type fakeSlackAPI struct {
 
 	users    []goslack.User
 	usersErr error
+
+	openConversationChannelID string
+	openConversationErr       error
 }
 
 func (f *fakeSlackAPI) AuthTest() (*goslack.AuthTestResponse, error) {
@@ -205,6 +208,15 @@ func (f *fakeSlackAPI) GetPermalink(params *goslack.PermalinkParameters) (string
 		return "", f.permalinkErr
 	}
 	return f.permalinkURL, nil
+}
+
+func (f *fakeSlackAPI) OpenConversation(params *goslack.OpenConversationParameters) (*goslack.Channel, bool, bool, error) {
+	if f.openConversationErr != nil {
+		return nil, false, false, f.openConversationErr
+	}
+	ch := goslack.Channel{}
+	ch.ID = f.openConversationChannelID
+	return &ch, false, false, nil
 }
 
 func (f *fakeSlackAPI) GetUsers(_ ...goslack.GetUsersOption) ([]goslack.User, error) {

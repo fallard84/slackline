@@ -1,6 +1,7 @@
 package slack
 
 import (
+	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -15,6 +16,9 @@ type fakeAPI struct {
 	channels []goslack.Channel
 	users    []goslack.User
 	usersErr error
+
+	openConversationChannelID string
+	openConversationErr       error
 }
 
 func (f *fakeAPI) AuthTest() (*goslack.AuthTestResponse, error) {
@@ -40,6 +44,15 @@ func (f *fakeAPI) GetConversations(params *goslack.GetConversationsParameters) (
 
 func (f *fakeAPI) GetPermalink(params *goslack.PermalinkParameters) (string, error) {
 	return "", nil
+}
+
+func (f *fakeAPI) OpenConversation(params *goslack.OpenConversationParameters) (*goslack.Channel, bool, bool, error) {
+	if f.openConversationErr != nil {
+		return nil, false, false, f.openConversationErr
+	}
+	ch := goslack.Channel{}
+	ch.ID = f.openConversationChannelID
+	return &ch, false, false, nil
 }
 
 func (f *fakeAPI) GetUsers(_ ...goslack.GetUsersOption) ([]goslack.User, error) {
@@ -101,6 +114,41 @@ func TestResolveChannel_RawID(t *testing.T) {
 		if got != tt.want {
 			t.Errorf("Resolve(%q) = %q, want %q", tt.input, got, tt.want)
 		}
+	}
+}
+
+func TestResolveChannel_UserID_OpensDM(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+	}{
+		{"member ID", "U01ABC23DEF"},
+		{"enterprise grid member ID", "W01ABC23DEF"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			api := &fakeAPI{openConversationChannelID: "D01XYZ98"}
+			r := NewResolver(api)
+
+			got, err := r.Resolve(tt.input)
+			if err != nil {
+				t.Fatalf("Resolve(%q) unexpected error: %v", tt.input, err)
+			}
+			if got != "D01XYZ98" {
+				t.Errorf("Resolve(%q) = %q, want %q", tt.input, got, "D01XYZ98")
+			}
+		})
+	}
+}
+
+func TestResolveChannel_UserID_OpenConversationError(t *testing.T) {
+	api := &fakeAPI{openConversationErr: errors.New("missing_scope")}
+	r := NewResolver(api)
+
+	_, err := r.Resolve("U01ABC23DEF")
+	if err == nil {
+		t.Fatal("Resolve() expected error, got nil")
 	}
 }
 

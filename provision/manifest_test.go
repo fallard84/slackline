@@ -87,6 +87,7 @@ func TestGenerateManifest_Golden(t *testing.T) {
 		ScopeAppMentionsRead: true,
 		ScopeIMHistory:       true,
 		ScopeIMRead:          true,
+		ScopeIMWrite:         true,
 		ScopeReactionsRead:   true,
 		ScopeReactionsWrite:  true,
 		ScopeUsersRead:       true,
@@ -158,5 +159,19 @@ func TestGenerateManifest_AlwaysOnlineOverride(t *testing.T) {
 	m := GenerateManifest("my-bot", "", true)
 	if !m.Features.BotUser.AlwaysOnline {
 		t.Error("always_online should be true when override is true")
+	}
+}
+
+// TestGenerateManifest_MessagesTabAllowsUserReplies guards against a
+// regression to the exact bug we hit manually: without messages_tab_enabled
+// (and not read-only), Slack blocks the DM composer with "Sending messages
+// to this app has been turned off" no matter what OAuth scopes are granted.
+func TestGenerateManifest_MessagesTabAllowsUserReplies(t *testing.T) {
+	m := GenerateManifest("my-bot", "", false)
+	if !m.Features.AppHome.MessagesTabEnabled {
+		t.Error("messages_tab_enabled should be true so the bot has a DM surface")
+	}
+	if m.Features.AppHome.MessagesTabReadOnlyEnabled {
+		t.Error("messages_tab_read_only_enabled should be false so users can reply to the bot in DMs")
 	}
 }
